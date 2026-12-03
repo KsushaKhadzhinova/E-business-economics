@@ -16,3 +16,4 @@ try {
   }
   $d.Close($false)
 } finally { $w.Quit(); [void][Runtime.InteropServices.Marshal]::ReleaseComObject($w) }
+python (Join-Path $PSScriptRoot 'set_props.py')
