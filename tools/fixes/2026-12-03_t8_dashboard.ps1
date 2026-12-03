@@ -20,7 +20,7 @@ function Note($ws, [string]$col, [string]$text) { $r = $ws.Range("${col}5:${col}
 function Spread([double[]]$q, [double[]]$w = $null) {
   , [double[]](0..11 | ForEach-Object {
     $i = [math]::Floor($_ / 3)
-    if ($w) { $s = $w[3 * $i] + $w[3 * $i + 1] + $w[3 * $i + 2]; $q[$i] * $w[$_] / $s } else { $q[$i] / 3 }
+    $s = 0; if ($w) { $s = $w[3 * $i] + $w[3 * $i + 1] + $w[3 * $i + 2] }; if ($s -ne 0) { $q[$i] * $w[$_] / $s } else { $q[$i] / 3 }
   })
 }
 # Остаток на конец месяца: линейно между остатками на концы кварталов.
@@ -40,7 +40,7 @@ try {
 
   # ---------- помесячный спрос из 01-2 (строки 6–17 = янв–дек 2027) ----------
   $s = $m['01-2'].Worksheets.Item('0-2 Расчёт 60м')
-  $col = { param($c) , [double[]](6..17 | ForEach-Object { [double]$s.Range("$c$_").Value2 }) }
+  $col = { param($c) , [double[]](@(0, 0, 0, 0, 0, 0) + (6..11 | ForEach-Object { [double]$s.Range("$c$_").Value2 })) }   # продажи с июля 2027
   $traffic = & $col 'G'; $new = & $col 'I'; $avg = & $col 'N'; $subRev = & $col 'P'; $churn = & $col 'K'
   $seats = (Get-Q $m['01'] 'Драйверы' 'REV.TXN' 1)
   $corpQ = Get-Q $m['01'] 'Расчет' 'REV.TXN_NET'
@@ -89,10 +89,10 @@ try {
 
   $w = $wb.Worksheets.Item('01_Выручка')
   Put $w 'B' $traffic; Put $w 'D' $new; Put $w 'E' $active; Put $w 'G' $rev; Put $w 'H' $zero; Put $w 'M' $churn; Put $w 'N' $mkt
-  Note $w 'P' '01-2 помесячно (трафик, новые аккаунты, средние аккаунты + 30 корп. мест); выручка: квартал 01, подписка по профилю 01-2, лицензии / 3. Лиды и заказы в модели не считаются. ASSUMPTION'
+  Note $w 'P' '01-2 помесячно (трафик, новые аккаунты, средние аккаунты + 30 корп. мест; продажи с июля); выручка: квартал 01, подписка по профилю 01-2, лицензии / 3. Лиды и заказы в модели не считаются. ASSUMPTION'
 
   $w = $wb.Worksheets.Item('02_OPEX')
-  Put $w 'B' (Const 1); Put $w 'C' $pay; Put $w 'D' $mkt; Put $w 'E' $it; Put $w 'F' $fee; Put $w 'G' $zero; Put $w 'H' $adm; Put $w 'I' $zero
+  Put $w 'B' ([double[]](0..11 | ForEach-Object { if ($_ -lt 6) { 0 } else { 1 } })); Put $w 'C' $pay; Put $w 'D' $mkt; Put $w 'E' $it; Put $w 'F' $fee; Put $w 'G' $zero; Put $w 'H' $adm; Put $w 'I' $zero
   Note $w 'O' '02, квартал: ФОТ и IT / 3; маркетинг: база / 3 + привлечение по новым аккаунтам; комиссии и взнос ПВТ по выручке. FTE: 2 человека по 0,5. С себестоимостью'
 
   $w = $wb.Worksheets.Item('03_Активы_ОК')
@@ -108,7 +108,7 @@ try {
 
   $w = $wb.Worksheets.Item('05_Финрез_налоги')
   Put $w 'C' $amort; Put $w 'G' $zero; Put $w 'P' $zero; Put $w 'Q' $zero
-  Note $w 'R' '03/05: амортизация квартала / 3 (с апреля); налог на прибыль и НДС = 0 (ПВТ, убыток); взнос ПВТ уже в OPEX'
+  Note $w 'R' '03/05: амортизация квартала / 3 (после ввода разработки); налог на прибыль и НДС = 0 (ПВТ, убыток); взнос ПВТ уже в OPEX'
 
   $w = $wb.Worksheets.Item('06_Инвест_риски')
   $w.Range('B3').Formula = '0'; $w.Range('D3').Formula = '0.368'
@@ -148,3 +148,5 @@ try {
   $c = $wb.Worksheets.Item('Контроль'); 5..12 | ForEach-Object { "$($c.Range("A$_").Text): $($c.Range("B$_").Text)" }
   $wb.Close($false)
 } finally { Close-Excel $x }
+
+
