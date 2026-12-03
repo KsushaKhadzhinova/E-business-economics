@@ -23,7 +23,8 @@ try {
         $a = @(foreach ($x in $src[$code].Value2) { $x }); $b = @(foreach ($x in $dst.Value2) { $x })
         $diff = $false
         for ($i = 0; $i -lt 20; $i++) {
-          if ($a[$i] -is [double] -or $b[$i] -is [double]) { if ([math]::Abs([double]$a[$i] - [double]$b[$i]) -gt 1e-6) { $diff = $true; break } }
+          if ($a[$i] -is [double] -and $b[$i] -is [double]) { if ([math]::Abs($a[$i] - $b[$i]) -gt 1e-6) { $diff = $true; break } }
+          elseif ([string]$a[$i] -ne [string]$b[$i] -and -not ([string]$a[$i] -eq "0" -and [string]$b[$i] -eq "") -and -not ([string]$a[$i] -eq "" -and [string]$b[$i] -eq "0")) { $diff = $true; break }
         }
         if ($diff) {
           $mism.Add("$k $($ws.Name) строка $r $code")
