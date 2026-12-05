@@ -28,7 +28,14 @@ try {
         }
         if ($diff) {
           $mism.Add("$k $($ws.Name) строка $r $code")
-          if ($Apply) { $src[$code].Copy() | Out-Null; [void]$dst.PasteSpecial(-4163); $moved++ }
+          if ($Apply) {
+            # Буфер обмена может быть занят другой программой: повторяем копирование.
+            for ($try = 1; ; $try++) {
+              try { $src[$code].Copy() | Out-Null; [void]$dst.PasteSpecial(-4163); break }
+              catch { if ($try -ge 10) { throw }; Start-Sleep -Milliseconds 500 }
+            }
+            $moved++
+          }
         }
       }
     }
